@@ -29,7 +29,7 @@ jobs:
           cp manifest.json sw.js icon-192.png icon-512.png android-app/www/
           cd android-app
           npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install @capacitor/core@7.4.3 @capacitor/cli@7.4.3 @capacitor/android@7.4.3
           npx cap init "Vocal Loop" "com.chaizup.vocalloop" --web-dir www
           npx cap add android
           npx cap sync android
@@ -39,6 +39,28 @@ jobs:
           MANIFEST=android-app/android/app/src/main/AndroidManifest.xml
           sed -i '/<\/manifest>/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />' "$MANIFEST"
           sed -i '/<\/manifest>/i\    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />' "$MANIFEST"
+
+      - name: Fix WebView microphone
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android-app/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/BridgeWebChromeClient.java")
+          s = p.read_text()
+          old = "public void onPermissionRequest(final PermissionRequest request) {"
+          new = old + """
+              if (Arrays.equals(request.getResources(),
+                  new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE})
+                  && "https://localhost".equals(request.getOrigin().toString().replaceAll("/$", ""))
+                  && androidx.core.content.ContextCompat.checkSelfPermission(
+                      bridge.getContext(), Manifest.permission.RECORD_AUDIO)
+                      == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                  request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                  return;
+              }
+          """
+          assert old in s
+          p.write_text(s.replace(old, new, 1))
+          PY
 
       - name: Build APK
         run: |
