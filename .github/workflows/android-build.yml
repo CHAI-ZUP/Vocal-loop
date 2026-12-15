@@ -34,6 +34,10 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Enable microphone
+        run: |
+          sed -i '/<\/manifest>/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />' android-app/android/app/src/main/AndroidManifest.xml
+
       - name: Build APK
         run: |
           cd android-app/android
