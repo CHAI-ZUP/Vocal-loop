@@ -36,7 +36,9 @@ jobs:
 
       - name: Enable microphone
         run: |
-          sed -i '/<\/manifest>/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />' android-app/android/app/src/main/AndroidManifest.xml
+          MANIFEST=android-app/android/app/src/main/AndroidManifest.xml
+          sed -i '/<\/manifest>/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />' "$MANIFEST"
+          sed -i '/<\/manifest>/i\    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />' "$MANIFEST"
 
       - name: Build APK
         run: |
